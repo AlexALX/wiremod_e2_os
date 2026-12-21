@@ -16,7 +16,7 @@ function table midiSamples(Base:string, DefRootNote:number, Freqs:array)
 
     for (I = 0, Freqs:count() - 1) {
 
-        local Freq = Freqs[I,number]
+        local Freq = Freqs[I+1,number]
 
         local Sample = table()
 
