@@ -42,7 +42,10 @@ function number gifDrawStep() {
         local DsShift = DS["DsShifted",number]
             
         State["clearIDX", number] = 0
-        if (Gif["lastDisposal", number] == 2) {
+        # When looping, the frame is replayed from drawCache, which already holds the
+        # disposal clears recorded on the first pass. Applying disposal again here would
+        # clear the screen and append a second clear marker after the frame's pixels.
+        if (!Gif["looping", number] & Gif["lastDisposal", number] == 2) {
             if (State["lastWidth", number] >= Width & State["lastHeight", number] >= Height) {                
                 DS[1048574+DsShift] = 1
                 
