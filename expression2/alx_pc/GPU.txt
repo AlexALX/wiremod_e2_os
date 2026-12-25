@@ -38,6 +38,11 @@ BOOT_HDD = table()
 
 EgpCleanHandler = ""
 PlugHandler = ""
+ShutHandler = ""
+KeyHandler = ""
+DsHandler = ""
+ChatHandler = ""
+CurrentProg = ""
 EGPEvent = function() {}
 DSEvent = function() {}
 CSEvent = function() {}

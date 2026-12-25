@@ -55,7 +55,7 @@ Wheel:propFreeze(0)
 
 CurDiskInfo = table()
 
-if (!duped()) {
+if (!duped() | !DiskTracks:count()) {
     DiskTracks = array()
     DiskSectors = array()
     SuppDiscs = table()
@@ -791,7 +791,7 @@ function readDisk() {
 
 stopDisk()
 
-if (!duped()) {
+if (!duped() | !DiskTracks:count()) {
     calcTracks()
 }
 

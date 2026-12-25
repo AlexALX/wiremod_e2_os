@@ -26,6 +26,10 @@ if (!duped()) {
 }
 
 Init = 0
+
+ShutHandler = ""
+DsHandler = ""
+
 Device_Name = "Mono 1-channel Card"
 
 Speaker = getentity(SpeakerSocketD)

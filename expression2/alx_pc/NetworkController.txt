@@ -1,6 +1,6 @@
 @name Network Controller
 @inputs Board:wirelink InA NetSocket_0:wirelink NetSocketC_0 NetSocket_1:wirelink NetSocketC_1
-@outputs EntID NetSocketIndG_0 NetSocketIndY_0 NetSocketIndG_1 NetSocketIndY_1
+@outputs EntID ContID NetSocketIndG_0 NetSocketIndY_0 NetSocketIndG_1 NetSocketIndY_1
 @persist BIOS:entity NW_MAX Init Devices:table Device_Name:string NWData:table USB_NAME:string USB_Device:entity
 
 #[
@@ -24,6 +24,8 @@ Init = 0
 NW_MAX = 2
 
 EntID = 0
+ContID = entity():id()
+
 Device_Name = "Network Controller"
 
 function nwIndY(ID,Act) {
@@ -108,6 +110,7 @@ function number nwinterface(ID) {
 if (dupefinished()) {
     Board["A",number] = entity():id()
     BIOS = getentity(InA)
+    ContID = entity():id()
 }
 
 if (~InA) {

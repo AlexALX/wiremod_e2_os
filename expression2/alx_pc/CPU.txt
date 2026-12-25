@@ -26,6 +26,8 @@ if (!duped()) {
 }
 Init = 0
 
+DsHandler = ""
+
 Device_Name = "ALX Phantom C1"
 KeyUser = noentity()
  
