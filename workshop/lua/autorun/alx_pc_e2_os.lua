@@ -566,7 +566,7 @@ if SERVER then
         Reads, decodes, and queues an ALX preset dupe for pasting without overriding active tool state.
     --]]
     function ALX_PC.SpawnALXDupe(ply, dupeFile, spawnPos, spawnAng, preSpawnHook)
-        if not IsValid(ply) then return false end
+        if not IsValid(ply) or not AdvDupe2 then return false end
 
         spawnPos = spawnPos or ply:GetEyeTrace().HitPos
         spawnAng = spawnAng or Angle(0, ply:EyeAngles().y + 180, 0)
@@ -634,9 +634,13 @@ if SERVER then
             true
         )
 
-        local i = #AdvDupe2.JobManager.Queue
-        AdvDupe2.JobManager.Queue[i].custom_options = dupeTable.custom_options
-        AdvDupe2.JobManager.Queue[i].dupe_name = dupeName
+        local queue = AdvDupe2.JobManager.Queue[#AdvDupe2.JobManager.Queue]
+        if queue then
+            queue.alx_pc = true -- Marks the job as ours for the AdvDupe_FinishPasting hook
+            queue.alx_assembly = dupeTable.alx_assembly
+            queue.custom_options = dupeTable.custom_options
+            queue.dupe_name = dupeName
+        end
 
         -- Restore original dupe state
         ply.AdvDupe2 = oldDupe
@@ -644,52 +648,57 @@ if SERVER then
         return true
     end
 
-    hook.Add("AdvDupe_FinishPasting", "ALXPC_AdvDupeFinish", function(info)
-        local data = info[1]
-        local ply = data.Player
+    -- Finds the AdvDupe2 job spawned by this addon. Returns nil for any other paste:
+    -- AdvDupe1 (which calls the same hook), contraption spawners and regular AdvDupe2 tool usage
+    local function FindALXQueue(data)
+        if not AdvDupe2 or not AdvDupe2.JobManager or not AdvDupe2.JobManager.Queue then return end
 
+        for _, queue in pairs(AdvDupe2.JobManager.Queue) do
+            if queue.alx_pc and queue.CreatedEntities == data.CreatedEntities then
+                return queue
+            end
+        end
+    end
+
+    hook.Add("AdvDupe_FinishPasting", "ALXPC_AdvDupeFinish", function(info, current)
+        local data = istable(info) and info[current or 1]
+        if not istable(data) or not data.CreatedEntities then return end
+
+        local ply = data.Player
         if not IsValid(ply) then return end
 
-        local matchedOptions = nil
-        local matchedQueue = nil
+        -- Never touch pastes which don't belong to this addon
+        local queue = FindALXQueue(data)
+        if not queue then return end
 
-        for _, queue in ipairs(AdvDupe2.JobManager.Queue) do
-            if queue.Player == ply and queue.CreatedEntities == data.CreatedEntities then
-                matchedQueue = queue
-                break
-            end
-        end
-
-        if matchedQueue then
-            if ALX_PC.stepIndex>0 then
-                for k, v in pairs(info[1].CreatedEntities) do
-                    table.insert(ALX_PC.AllEntities, v)
+        -- Continue assembly only if this paste is a step of this player's current assembly
+        local assembly = ply.ALX_Assembly
+        if assembly and queue.alx_assembly == assembly then
+            for _, ent in pairs(data.CreatedEntities) do
+                if IsValid(ent) then
+                    table.insert(assembly.AllEntities, ent)
                 end
-
-                ALX_PC.NextStep(ply)
             end
+
+            ALX_PC.NextStep(ply)
         end
 
-        local unfreeze_except = ""
-        if matchedQueue.custom_options!=nil and matchedQueue.custom_options.unfreeze_except then
-            unfreeze_except = matchedQueue.custom_options.unfreeze_except
-        end
+        local unfreeze_except = queue.custom_options and queue.custom_options.unfreeze_except
 
-        for k, v in pairs(info[1].CreatedEntities) do
-            local physCount = v:GetPhysicsObjectCount() - 1
-            for i = 0, physCount do
-                phys = v:GetPhysicsObjectNum(i)
-                if (IsValid(phys)) then
-                    local unfreeze = false
-                    if unfreeze_except!="" and v:GetClass()!=unfreeze_except then
-                        phys:EnableMotion(true) -- Unfreeze the entitiy and all of its objects
-                        phys:Wake()
-                        unfreeze = true
-                    end
+        for _, ent in pairs(data.CreatedEntities) do
+            if IsValid(ent) then
+                local unfreeze = unfreeze_except and ent:GetClass() ~= unfreeze_except
 
-                    if not unfreeze then
-                        phys:EnableMotion(false)
-                        phys:Sleep()
+                for i = 0, ent:GetPhysicsObjectCount() - 1 do
+                    local phys = ent:GetPhysicsObjectNum(i)
+                    if IsValid(phys) then
+                        if unfreeze then
+                            phys:EnableMotion(true) -- Unfreeze the entity and all of its objects
+                            phys:Wake()
+                        else
+                            phys:EnableMotion(false)
+                            phys:Sleep()
+                        end
                     end
                 end
             end
@@ -967,21 +976,29 @@ if SERVER then
         end
     end
 
-    ALX_PC.stepIndex = 0
-    ALX_PC.Steps = {}
-    ALX_PC.HitPos = {}
-    ALX_PC.AllEntities = {}
-    ALX_PC.timerName = ""
+    -- Checks if a step of the given assembly is still waiting in the AdvDupe2 queue
+    local function IsAssemblyQueued(assembly)
+        if not AdvDupe2 or not AdvDupe2.JobManager or not AdvDupe2.JobManager.Queue then return false end
 
+        for _, queue in pairs(AdvDupe2.JobManager.Queue) do
+            if queue.alx_assembly == assembly then return true end
+        end
+
+        return false
+    end
+
+    -- Assembly state is stored per player in ply.ALX_Assembly, so players don't block each other
     function ALX_PC.NextStep(ply)
+        local assembly = ply.ALX_Assembly
+        if not assembly then return end
 
-        local step = ALX_PC.Steps[ALX_PC.stepIndex]
+        local step = assembly.Steps[assembly.stepIndex]
         if step!=nil then
 
-            timer.Adjust(ALX_PC.timerName, 5)
+            timer.Adjust(assembly.timerName, 5)
 
-            local basePos = ALX_PC.HitPos[1]
-            local baseAng = ALX_PC.HitPos[2]
+            local basePos = assembly.HitPos[1]
+            local baseAng = assembly.HitPos[2]
 
             local rotatedOffset = Vector(step.offsetPos)
             rotatedOffset:Rotate(baseAng)
@@ -999,51 +1016,52 @@ if SERVER then
                 end
 
                 dupeTable.custom_options = step.options
+                dupeTable.alx_assembly = assembly
             end)
 
-            ALX_PC.stepIndex = ALX_PC.stepIndex + 1
+            assembly.stepIndex = assembly.stepIndex + 1
         else
-            timer.Destroy(ALX_PC.timerName)
+            timer.Remove(assembly.timerName)
 
             undo.Create("ALX PC")
             undo.SetPlayer(ply)
-            for k,v in pairs(ALX_PC.AllEntities) do
+            for k,v in pairs(assembly.AllEntities) do
                 undo.AddEntity(v)
             end
             undo.Finish()
 
-            ALX_PC.stepIndex = 0
+            ply.ALX_Assembly = nil
         end
 
     end
 
     function ALX_PC.AssembleALXPC(ply, type)
-        if not IsValid(ply) then return end
+        if not IsValid(ply) or not AdvDupe2 then return end
 
         local basePos = ply:GetEyeTrace().HitPos
         local baseAng = Angle(0, ply:EyeAngles().y + 180, 0)
 
-        ALX_PC.HitPos = {basePos, baseAng}
-
         AdvDupe2.Notify(ply, "Starting ALX PC Auto-Assembly...", NOTIFY_GENERIC)
 
-        ALX_PC.stepIndex = 1
-        ALX_PC.timerName = "ALX_PC_Assembly_" .. ply:UniqueID()
-
-        local Steps
-        if type=="alx_pc_assembler_case" then
-            Steps = ALX_PC.AssemblyStepsCase
-        else
-            Steps = ALX_PC.AssemblyStepsMin
-        end
-        ALX_PC.Steps = Steps
-        ALX_PC.AllEntities = {}
+        local assembly = {
+            stepIndex = 1,
+            Steps = type=="alx_pc_assembler_case" and ALX_PC.AssemblyStepsCase or ALX_PC.AssemblyStepsMin,
+            HitPos = {basePos, baseAng},
+            AllEntities = {},
+            timerName = "ALX_PC_Assembly_" .. ply:UniqueID()
+        }
+        ply.ALX_Assembly = assembly
 
         ALX_PC.NextStep(ply)
 
-        timer.Create(ALX_PC.timerName, 5, 1, function()
-            if ALX_PC.stepIndex!=0 then
-                ALX_PC.stepIndex = 0
+        -- Unlocks the player if the assembly got stuck (step failed or was cancelled).
+        -- A step still waiting in the shared AdvDupe2 queue is not stuck, just check again later
+        timer.Create(assembly.timerName, 5, 0, function()
+            if IsAssemblyQueued(assembly) then return end
+
+            timer.Remove(assembly.timerName)
+            if IsValid(ply) and ply.ALX_Assembly == assembly then
+                ply.ALX_Assembly = nil
             end
         end)
 
@@ -1082,7 +1100,7 @@ if SERVER then
     end
 
     net.Receive("ALX_PC_SpawnDupe", function(len, ply)
-        if not IsValid(ply) then return end
+        if not IsValid(ply) or not AdvDupe2 then return end
 
         local dupeFile = net.ReadString()
         if not dupeFile or dupeFile == "" then return end
@@ -1093,7 +1111,7 @@ if SERVER then
             return
         end
 
-        if ALX_PC.stepIndex!=0 then
+        if ply.ALX_Assembly then
             AdvDupe2.Notify(ply, "Already processing, Please wait...", NOTIFY_GENERIC)
             return
         end
