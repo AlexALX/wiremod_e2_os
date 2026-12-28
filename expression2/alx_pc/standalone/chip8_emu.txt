@@ -2,7 +2,6 @@
 @inputs DS:wirelink KB:wirelink KB2:wirelink SpriteClip:number Frequency:number
 @outputs DS_Out:wirelink IsLoaded:number ChipError:string
 @persist SpriteMode:number LastCmd:string FreqNum:number
-@trigger none
 @strict
 
 #[
@@ -64,8 +63,9 @@
 
 ]#
 
+#include "alx_pc/standalone/includes/basicreader"
+
 if (first() | duped()) {
-    #include "alx_pc/standalone/includes/basicreader"
     #include "alx_pc/standalone/chip8/_init_"
     
     Command = "!ch8"
