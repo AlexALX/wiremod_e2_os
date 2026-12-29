@@ -8,10 +8,13 @@ More screenshots: https://imgur.com/a/eUHZQ
 
 **[Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2075107429)**
 
+> [!TIP]
+> **A browser version is now available!** [Try it in your browser](https://alexalx.github.io/outwire/nodes.html#blueprint=alx_pc/full_pc)
+
 **Documentation:** [ALX PC Wiki](https://github.com/AlexALX/wiremod_e2_os/wiki)
 
 ## Overview
-A virtual computer and custom operating system built entirely within the **Wiremod Expression 2** environment for **Garry's Mod** game.  
+A virtual computer and custom operating system built entirely within the **Wiremod Expression 2** environment for **Garry's Mod** game.
 <br>**Note:** This is an in-game sandbox project and not a real-world OS for physical hardware.
 
 ----
@@ -70,7 +73,7 @@ This project pushes **Expression2** to its absolute limits, implementing complex
 Also includes PHP version of the WM1 File System.
 
 ### GeneralUser-GS Note
-This addon also includes part of **GeneralUser-GS** .wav files for midi "addon" playback mode.  
+This addon also includes part of **GeneralUser-GS** .wav files for midi "addon" playback mode.
 https://github.com/mrbumpy409/GeneralUser-GS
 
 ### Notes about Midi Player
