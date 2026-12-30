@@ -2,7 +2,7 @@
 @outputs BmpPercent BmpThreads BmpRenderTime BmpRenderRealTime 
 @outputs BmpStep:number BmpMaxSteps:number BmpDrew:number
 @outputs BmpError:string BmpWarning:string BmpCurrentStep:string BmpCurrentStepText:string
-@persist SizeLimit NoKeepAR MaxThreads BmpInitFunc:function
+@persist SizeLimit NoKeepAR MaxThreads BmpInitFunc:function BMPMulti:table
 @strict
 
 #[
@@ -61,8 +61,7 @@ if (first()|duped()) {
         if (BmpData["MULTI_INIT",number] > 0) {            
             local ChildE2s = BmpData["MULTI_E2_COUNT",number]
             if (BmpData["MULTI_INIT",number] == 1) {
-                local Global = gTable("BMP_MULTI")
-                BmpData["MULTI_E2",table] = Global["MULTI_E2",table]
+                BmpData["MULTI_E2",table] = BMPMulti["MULTI_E2",table]
                 ChildE2s = BmpData["MULTI_E2",table]:count()
                 
                 if (MaxThreads>0 & ChildE2s > MaxThreads) { ChildE2s = MaxThreads }
@@ -135,16 +134,16 @@ if (first()|duped()) {
             return
         }
         
-        local Global = gTable("BMP_MULTI")
-        Global["MULTI_E2",table] = table()
-        Global["BMP_STOP",number] = 0
+        BMPMulti = table()
+        BMPMulti["MULTI_E2",table] = table()
+        BMPMulti["BMP_STOP",number] = 0
         
         BmpData["MULTI_E2_COUNT",number] = 0
         BmpData["MULTI_DONE",number] = 0
         BmpData["MULTI_INIT",number] = 1
         BmpData["C",number] = 1
         BmpData["StartLine",number] = 0
-        dsSend("BMP_MULTI_INIT","BMP_SUB",entity())
+        dsSend("BMP_MULTI_INIT","BMP_SUB",table(BMPMulti,entity()))
             
         timer("bmp",50)        
     }
@@ -159,14 +158,12 @@ if (first()|duped()) {
         print(_HUD_PRINTTALK,"BMP rendering canceled.")     
         stopAllTimers()
         #dsSend("BMP_MULTI_STOP","BMP_SUB",entity())
-        local Global = gTable("BMP_MULTI")
-        Global["BMP_STOP",number] = 1
+        BMPMulti["BMP_STOP",number] = 1
     }
     
     Funcs["readerLoad", function] = function(Body:string, Size:number, Path:string) {
         
-        local Global = gTable("BMP_MULTI")
-        Global["BMP_STOP",number] = 1
+        BMPMulti["BMP_STOP",number] = 1
         stopAllTimers()
         
         #dsSend("BMP_MULTI_STOP","BMP_SUB",entity())        
@@ -221,6 +218,5 @@ if (dsClk("BMP_MULTI_FINISH")) {
 
 if (last()) {
     #dsSend("BMP_MULTI_STOP","BMP_SUB",entity())
-    local Global = gTable("BMP_MULTI")
-    Global["BMP_STOP",number] = 1
+    BMPMulti["BMP_STOP",number] = 1
 }

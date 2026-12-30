@@ -1,6 +1,6 @@
 @name Standalone BMP Reader Multithreaded Sub Process
 @outputs BmpPercent
-@persist BmpData:table DS:wirelink BMP_MAIN:entity
+@persist BmpData:table DS:wirelink BMP_MAIN:entity BMPMulti:table
 
 #[
     BMP Reader - Multithreaded
@@ -23,8 +23,7 @@ BMP_MAIN = noentity()
 }
 
 if (clk("bmpDraw")) {
-    local Global = gTable("BMP_MULTI")
-    if (Global["BMP_STOP",number]==1) {
+    if (BMPMulti["BMP_STOP",number]==1) {
         stopAllTimers()
         BMP_MAIN = noentity()
         exit()   
@@ -41,10 +40,11 @@ if (clk("bmpDraw")) {
 
 if (dsClk("BMP_MULTI_INIT")) {
     #if (BMP_MAIN!=noentity()) { exit() } # busy
-    BMP_MAIN = dsGetEntity()    
+    local Info = dsGetTable()
+    BMPMulti = Info[1,table] # by reference
+    BMP_MAIN = Info[2,entity]    
     BmpData = table()
-    local Global = gTable("BMP_MULTI")
-    Global["MULTI_E2",table]:pushWirelink(wirelink())
+    BMPMulti["MULTI_E2",table]:pushWirelink(wirelink())
     #dsSendDirect("BMP_MULTI_INIT",BMP_MAIN,wirelink())
 }
 
